@@ -63,7 +63,10 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/integration-test.log"
           if [ "$status" -ne 0 ]; then
-            detail="$(tail -n 30 "$RUNNER_TEMP/integration-test.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="$(grep -E -B 2 -A 8 -- '(^--- FAIL:|^FAIL[[:space:]]|^panic:|Error Trace:|Error:)' "$RUNNER_TEMP/integration-test.log" | tail -n 40 | cut -c1-300 | tr '\r\n' '  ')"
+            if [ -z "$detail" ]; then
+              detail="$(tail -n 30 "$RUNNER_TEMP/integration-test.log" | cut -c1-300 | tr '\r\n' '  ')"
+            fi
             detail="${detail//'%'/'%25'}"
             detail="${detail//$'\r'/'%0D'}"
             detail="${detail//$'\n'/'%0A'}"
