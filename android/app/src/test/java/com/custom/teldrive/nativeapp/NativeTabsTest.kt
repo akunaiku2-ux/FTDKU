@@ -27,7 +27,7 @@ class NativeTabsTest {
             compose.onNodeWithText(label).assertIsDisplayed()
         }
         compose.onNodeWithText("Files").performClick()
-        compose.onNodeWithText("Browse folders and files from your connected drive.").assertIsDisplayed()
+        compose.onNodeWithText("Select or add a workspace to browse files.").assertIsDisplayed()
     }
 
     @Test

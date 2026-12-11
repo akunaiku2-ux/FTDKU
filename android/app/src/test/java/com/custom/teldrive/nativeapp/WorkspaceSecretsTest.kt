@@ -21,7 +21,7 @@ class WorkspaceSecretsTest {
 
     @Test
     fun userProvidedKeysArePreserved() {
-        val original = WorkspaceSecrets("postgres://host/db", "123", "hash", "jwt", "data")
+        val original = WorkspaceSecrets("postgres://host/db", "123", "hash", "jwt", "data", enginePort = 18763)
         assertEquals(original, original.withGeneratedRuntimeKeys())
     }
 }

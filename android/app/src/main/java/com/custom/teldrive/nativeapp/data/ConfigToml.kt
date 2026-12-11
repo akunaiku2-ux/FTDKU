@@ -65,12 +65,20 @@ object ConfigToml {
             ?: error("Missing or invalid telegram.app-id")
         val appHash = parsed.getString("telegram.app-hash")?.takeIf { it.isNotBlank() }
             ?: error("Missing telegram.app-hash")
+        val address = parsed.getString("http.address")
+        val enginePort = if (address == null) {
+            8080
+        } else {
+            address.substringAfterLast(':').toIntOrNull()?.takeIf { it in 1..65535 }
+                ?: error("http.address must include a valid port")
+        }
         return WorkspaceSecrets(
             neonDatabaseUrl = databaseUrl,
             apiId = appId.toString(),
             apiHash = appHash,
             jwtSecret = parsed.getString("security.signing-key") ?: "",
             encryptionKey = parsed.getString("security.data-key") ?: "",
+            enginePort = enginePort,
         )
     }
 

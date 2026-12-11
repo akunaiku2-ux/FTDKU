@@ -25,7 +25,7 @@ class ConfigTomlTest {
         )
         val parsed = ConfigToml.parse(config)
 
-        assertEquals(secrets, parsed)
+        assertEquals(secrets.copy(enginePort = 18763), parsed)
         assertEquals(true, config.contains("address = \"127.0.0.1:18763\""))
         assertEquals(true, config.contains("auto-migrate-legacy = false"))
     }
@@ -38,6 +38,20 @@ class ConfigTomlTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             ConfigToml.generate(secrets, "profile", "/files", "/cache", 0)
+        }
+    }
+
+    @Test
+    fun importedConfigPortIsValidated() {
+        val config = ConfigToml.generate(
+            WorkspaceSecrets("postgres://user:pass@host/db", "123", "api-hash"),
+            "profile",
+            "/files",
+            "/cache",
+            18763,
+        )
+        assertThrows(IllegalStateException::class.java) {
+            ConfigToml.parse(config.replace("127.0.0.1:18763", "127.0.0.1:70000"))
         }
     }
 

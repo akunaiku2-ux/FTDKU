@@ -64,7 +64,8 @@ class WorkspaceSecretsStore(context: Context) {
                     .put("jwtSecret", secret.jwtSecret)
                     .put("encryptionKey", secret.encryptionKey)
                     .put("accessToken", secret.accessToken)
-                    .put("refreshToken", secret.refreshToken),
+                    .put("refreshToken", secret.refreshToken)
+                    .put("enginePort", secret.enginePort),
             )
         }
         val plain = root.toString().toByteArray(Charsets.UTF_8)
@@ -100,6 +101,7 @@ class WorkspaceSecretsStore(context: Context) {
                 encryptionKey = value.optString("encryptionKey"),
                 accessToken = value.optString("accessToken"),
                 refreshToken = value.optString("refreshToken"),
+                enginePort = value.optInt("enginePort", 8080).takeIf { it in 1..65535 } ?: 8080,
             )
         }
         return profiles

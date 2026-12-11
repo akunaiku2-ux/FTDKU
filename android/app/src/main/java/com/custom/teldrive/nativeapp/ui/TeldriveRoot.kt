@@ -118,7 +118,7 @@ fun TeldriveRoot(
     ) { insets ->
         when (selectedTab) {
             AppTab.Home -> HomeScreen(Modifier.padding(insets))
-            AppTab.Files -> EmptyFeatureScreen("Files", "Browse folders and files from your connected drive.", Modifier.padding(insets))
+            AppTab.Files -> FilesScreen(selectedWorkspace, repository, Modifier.padding(insets))
             AppTab.Gallery -> EmptyFeatureScreen("Gallery", "Photos and videos will appear here when a workspace is connected.", Modifier.padding(insets))
             AppTab.Transfers -> EmptyFeatureScreen("Transfers", "Uploads, downloads, and Aria2 tasks will be shown here.", Modifier.padding(insets))
             AppTab.Settings -> EmptyFeatureScreen("Settings", "Workspace, transfer, security, and app preferences.", Modifier.padding(insets))

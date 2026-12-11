@@ -83,6 +83,7 @@ fun WorkspaceSetupSheet(
                     databaseUrl = secrets.neonDatabaseUrl
                     apiId = secrets.apiId
                     apiHash = secrets.apiHash
+                    enginePort = secrets.enginePort.toString()
                     errorMessage = null
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -140,7 +141,10 @@ fun WorkspaceSetupSheet(
         }
         OutlinedTextField(
             pastedConfig,
-            { pastedConfig = it },
+            { content ->
+                pastedConfig = content
+                runCatching { ConfigToml.parse(content) }.getOrNull()?.let { enginePort = it.enginePort.toString() }
+            },
             label = { Text("Quick paste config.toml (optional)") },
             minLines = 3,
             maxLines = 6,

@@ -16,7 +16,8 @@ class WorkspaceSetupService(
         port: Int,
         lanSharing: Boolean = false,
     ): WorkspaceProfile {
-        val profile = repository.saveDraft(label, secrets)
+        require(port in 1..65535) { "Port must be between 1 and 65535" }
+        val profile = repository.saveDraft(label, secrets.copy(enginePort = port))
         val profileRoot = File(filesDir, "profiles/${profile.profileId}").canonicalFile
         try {
             val profilesRoot = File(filesDir, "profiles").canonicalFile

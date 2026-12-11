@@ -89,6 +89,7 @@ data class WorkspaceSecrets(
     val encryptionKey: String = "",
     val accessToken: String = "",
     val refreshToken: String = "",
+    val enginePort: Int = 8080,
 )
 
 fun WorkspaceSecrets.withGeneratedRuntimeKeys(random: SecureRandom = SecureRandom()): WorkspaceSecrets = copy(
