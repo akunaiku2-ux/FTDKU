@@ -40,7 +40,6 @@ jobs:
           bun ci --cwd ui
 
       - name: Check UI
-        shell: bash
         run: |
           set +e
           just ui-check > "$RUNNER_TEMP/ui-check.log" 2>&1
