@@ -144,6 +144,7 @@ fun WorkspaceSetupSheet(
             label = { Text("Quick paste config.toml (optional)") },
             minLines = 3,
             maxLines = 6,
+            visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
         errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
