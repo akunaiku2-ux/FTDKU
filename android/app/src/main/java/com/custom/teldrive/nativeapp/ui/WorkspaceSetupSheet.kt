@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.custom.teldrive.nativeapp.data.ConfigToml
 import com.custom.teldrive.nativeapp.data.WorkspaceRepository
 import com.custom.teldrive.nativeapp.data.WorkspaceSecrets
+import com.custom.teldrive.nativeapp.data.WorkspaceSetupService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,6 +43,7 @@ private const val MAX_CONFIG_BYTES = 1_048_576
 @Composable
 fun WorkspaceSetupSheet(
     repository: WorkspaceRepository?,
+    setupService: WorkspaceSetupService? = null,
     onSaved: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -50,6 +53,8 @@ fun WorkspaceSetupSheet(
     var databaseUrl by remember { mutableStateOf("") }
     var apiId by remember { mutableStateOf("") }
     var apiHash by remember { mutableStateOf("") }
+    var enginePort by remember { mutableStateOf("8080") }
+    var lanSharing by remember { mutableStateOf(false) }
     var pastedConfig by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -118,6 +123,18 @@ fun WorkspaceSetupSheet(
                 modifier = Modifier.weight(1f),
             )
         }
+        OutlinedTextField(
+            enginePort,
+            { enginePort = it.filter { character -> character.isDigit() }.take(5) },
+            label = { Text("Local engine port") },
+            supportingText = { Text("Loopback only by default; LAN exposure stays disabled until explicitly enabled.") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Checkbox(checked = lanSharing, onCheckedChange = { lanSharing = it })
+            Text("Explicitly allow LAN access")
+        }
         TextButton(onClick = { importConfig.launch(arrayOf("*/*")) }) {
             Text("Import config.toml")
         }
@@ -149,7 +166,22 @@ fun WorkspaceSetupSheet(
                             } else {
                                 WorkspaceSecrets(databaseUrl.trim(), apiId.trim(), apiHash)
                             }
-                            targetRepository.saveDraft(label.ifBlank { "Workspace" }, values)
+                            val port = enginePort.toIntOrNull()?.takeIf { it in 1..65535 }
+                                ?: error("Engine port must be between 1 and 65535")
+                            val workspaceLabel = label.ifBlank { "Workspace" }
+                            val allowLan = lanSharing
+                            withContext(Dispatchers.IO) {
+                                if (setupService != null) {
+                                    setupService.beginTelegramLogin(
+                                        label = workspaceLabel,
+                                        secrets = values,
+                                        port = port,
+                                        lanSharing = allowLan,
+                                    )
+                                } else {
+                                    targetRepository.saveDraft(workspaceLabel, values)
+                                }
+                            }
                             onSaved()
                         } catch (cancelled: CancellationException) {
                             throw cancelled

@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
             TeldriveTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val app = application as TeldriveApplication
-                    TeldriveRoot(app.workspaceRepository)
+                    TeldriveRoot(app.workspaceRepository, app.workspaceSetupService)
                 }
             }
         }

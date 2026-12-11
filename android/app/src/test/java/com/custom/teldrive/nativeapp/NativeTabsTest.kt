@@ -39,5 +39,6 @@ class NativeTabsTest {
         compose.onNodeWithText("API ID").assertIsDisplayed()
         compose.onNodeWithText("API hash").assertIsDisplayed()
         compose.onNodeWithText("Import config.toml").assertIsDisplayed()
+        compose.onNodeWithText("Explicitly allow LAN access").assertIsDisplayed()
     }
 }

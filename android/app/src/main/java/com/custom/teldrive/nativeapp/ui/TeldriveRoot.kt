@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.custom.teldrive.nativeapp.data.WorkspaceProfile
+import com.custom.teldrive.nativeapp.data.WorkspaceSetupService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -69,7 +70,10 @@ private enum class AppTab(val title: String, val icon: ImageVector) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TeldriveRoot(repository: WorkspaceRepository? = null) {
+fun TeldriveRoot(
+    repository: WorkspaceRepository? = null,
+    setupService: WorkspaceSetupService? = null,
+) {
     var selectedTab by remember { mutableStateOf(AppTab.Home) }
     var showWorkspaces by remember { mutableStateOf(false) }
     var showWorkspaceSetup by remember { mutableStateOf(false) }
@@ -192,6 +196,7 @@ fun TeldriveRoot(repository: WorkspaceRepository? = null) {
         ModalBottomSheet(onDismissRequest = { showWorkspaceSetup = false }) {
             WorkspaceSetupSheet(
                 repository = repository,
+                setupService = setupService,
                 onSaved = {
                     showWorkspaceSetup = false
                     showWorkspaces = true
