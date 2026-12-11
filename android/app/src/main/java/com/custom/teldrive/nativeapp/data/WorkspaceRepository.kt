@@ -2,12 +2,14 @@ package com.custom.teldrive.nativeapp.data
 
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class WorkspaceRepository(
     private val profiles: WorkspaceProfileDao,
     private val secrets: WorkspaceSecretsStore,
 ) {
     val workspaces: Flow<List<WorkspaceProfile>> = profiles.observeAll()
+    val selectedWorkspace: Flow<WorkspaceProfile?> = profiles.observeSelected()
 
     /** Persist a draft and its encrypted credentials before starting a remote auth attempt. */
     suspend fun saveDraft(label: String, values: WorkspaceSecrets): WorkspaceProfile {
@@ -20,7 +22,13 @@ class WorkspaceRepository(
         val securedValues = values.withGeneratedRuntimeKeys()
         profiles.upsert(profile)
         secrets.save(profile.profileId, securedValues)
-        return profile
+        if (profiles.selected() == null) profiles.select(profile.profileId)
+        return profile.copy(isSelected = profiles.selected()?.profileId == profile.profileId)
+    }
+
+    suspend fun activate(profileId: String) {
+        requireNotNull(profiles.find(profileId)) { "Workspace does not exist" }
+        profiles.select(profileId)
     }
 
     suspend fun readSecrets(profileId: String): WorkspaceSecrets? = secrets.get(profileId)
@@ -54,7 +62,11 @@ class WorkspaceRepository(
     }
 
     suspend fun delete(profileId: String) {
+        val wasSelected = profiles.selected()?.profileId == profileId
         secrets.remove(profileId)
         profiles.delete(profileId)
+        if (wasSelected) {
+            profiles.observeAll().first().firstOrNull()?.let { profiles.select(it.profileId) }
+        }
     }
 }

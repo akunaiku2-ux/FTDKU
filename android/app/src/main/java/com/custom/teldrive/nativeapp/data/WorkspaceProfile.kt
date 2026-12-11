@@ -4,6 +4,9 @@ import androidx.annotation.Keep
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.room.Transaction
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -19,6 +22,7 @@ data class WorkspaceProfile(
     @PrimaryKey val profileId: String,
     val displayLabel: String,
     val authState: String = DRAFT_CONFIG,
+    val isSelected: Boolean = false,
     val telegramUserLabel: String? = null,
     val lastSelectedChannelId: String? = null,
     val updatedAtEpochMillis: Long = System.currentTimeMillis(),
@@ -39,6 +43,24 @@ interface WorkspaceProfileDao {
     @Query("SELECT * FROM workspace_profiles WHERE profileId = :profileId LIMIT 1")
     suspend fun find(profileId: String): WorkspaceProfile?
 
+    @Query("SELECT * FROM workspace_profiles WHERE isSelected = 1 LIMIT 1")
+    fun observeSelected(): Flow<WorkspaceProfile?>
+
+    @Query("SELECT * FROM workspace_profiles WHERE isSelected = 1 LIMIT 1")
+    suspend fun selected(): WorkspaceProfile?
+
+    @Query("UPDATE workspace_profiles SET isSelected = 0")
+    suspend fun clearSelection()
+
+    @Query("UPDATE workspace_profiles SET isSelected = 1, updatedAtEpochMillis = :selectedAt WHERE profileId = :profileId")
+    suspend fun setSelected(profileId: String, selectedAt: Long)
+
+    @Transaction
+    suspend fun select(profileId: String) {
+        clearSelection()
+        setSelected(profileId, System.currentTimeMillis())
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(profile: WorkspaceProfile)
 
@@ -46,9 +68,17 @@ interface WorkspaceProfileDao {
     suspend fun delete(profileId: String)
 }
 
-@Database(entities = [WorkspaceProfile::class], version = 1, exportSchema = true)
+@Database(entities = [WorkspaceProfile::class], version = 2, exportSchema = true)
 abstract class WorkspaceDatabase : RoomDatabase() {
     abstract fun workspaceProfiles(): WorkspaceProfileDao
+
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE workspace_profiles ADD COLUMN isSelected INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+    }
 }
 
 data class WorkspaceSecrets(

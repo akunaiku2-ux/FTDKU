@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,6 +39,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,11 +49,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.custom.teldrive.nativeapp.data.WorkspaceProfile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private enum class AppTab(val title: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Home),
@@ -66,7 +73,11 @@ fun TeldriveRoot(repository: WorkspaceRepository? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.Home) }
     var showWorkspaces by remember { mutableStateOf(false) }
     var showWorkspaceSetup by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<WorkspaceProfile?>(null) }
+    var workspaceActionError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val workspaces = repository?.workspaces?.collectAsStateWithLifecycle(initialValue = emptyList())?.value.orEmpty()
+    val selectedWorkspace = repository?.selectedWorkspace?.collectAsStateWithLifecycle(initialValue = null)?.value
 
     Scaffold(
         topBar = {
@@ -74,7 +85,7 @@ fun TeldriveRoot(repository: WorkspaceRepository? = null) {
                 title = {
                     Column {
                         Text("Teldrive", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Personal cloud", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(selectedWorkspace?.displayLabel ?: "No workspace selected", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 actions = {
@@ -131,11 +142,36 @@ fun TeldriveRoot(repository: WorkspaceRepository? = null) {
                 } else {
                     workspaces.forEachIndexed { index, profile ->
                         if (index > 0) HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text(profile.displayLabel, fontWeight = FontWeight.Medium)
-                                Text(profile.authState.replace('_', ' '), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    buildString {
+                                        append(profile.authState.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
+                                        if (profile.isSelected) append(" · selected")
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    if (repository == null) return@TextButton
+                                    scope.launch {
+                                        try {
+                                            repository.activate(profile.profileId)
+                                            showWorkspaces = false
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (error: Exception) {
+                                            workspaceActionError = error.message ?: "Could not select workspace"
+                                        }
+                                    }
+                                },
+                            ) { Text(if (profile.isSelected) "Active" else "Use") }
+                            IconButton(onClick = { pendingDelete = profile }) {
+                                Icon(Icons.Filled.Delete, contentDescription = "Remove ${profile.displayLabel}")
                             }
                         }
                     }
@@ -163,6 +199,37 @@ fun TeldriveRoot(repository: WorkspaceRepository? = null) {
                 onCancel = { showWorkspaceSetup = false },
             )
         }
+    }
+    pendingDelete?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Remove workspace?") },
+            text = { Text("Remove ${profile.displayLabel} and erase its locally encrypted credentials? This does not delete cloud data.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    val target = repository ?: return@TextButton
+                    scope.launch {
+                        try {
+                            target.delete(profile.profileId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            workspaceActionError = error.message ?: "Could not remove workspace"
+                        }
+                    }
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+        )
+    }
+    workspaceActionError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { workspaceActionError = null },
+            title = { Text("Workspace action failed") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { workspaceActionError = null }) { Text("OK") } },
+        )
     }
 }
 

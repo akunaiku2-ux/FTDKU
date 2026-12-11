@@ -9,7 +9,7 @@ import com.custom.teldrive.nativeapp.data.WorkspaceSecretsStore
 class TeldriveApplication : Application() {
     val database: WorkspaceDatabase by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         Room.databaseBuilder(this, WorkspaceDatabase::class.java, "workspace-local.db")
-            .fallbackToDestructiveMigration(false)
+            .addMigrations(WorkspaceDatabase.MIGRATION_1_2)
             .build()
     }
 

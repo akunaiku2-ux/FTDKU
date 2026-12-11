@@ -40,7 +40,18 @@ jobs:
           bun ci --cwd ui
 
       - name: Check UI
-        run: just ui-check
+        shell: bash
+        run: |
+          set +e
+          just ui-check > "$RUNNER_TEMP/ui-check.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/ui-check.log"
+          cat "$RUNNER_TEMP/ui-check.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            detail="$(tail -n 100 "$RUNNER_TEMP/ui-check.log" | tr '\n' '|')"
+            echo "::error title=UI check output::$detail"
+            exit "$status"
+          fi
 
       - name: Build server with embedded UI
         run: just build

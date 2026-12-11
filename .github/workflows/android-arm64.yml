@@ -71,11 +71,32 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify GitHub-hosted Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?GitHub runner did not expose ANDROID_HOME}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "No Android SDK command-line tools found under $ANDROID_HOME" >&2
+            find "$ANDROID_HOME" -maxdepth 3 -type d -print | head -n 100
+            exit 1
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          "$SDKMANAGER" --version
 
       - name: Install Android platform and build tools
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          if [ "$license_status" -ne 0 ]; then exit "$license_status"; fi
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0"
 
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v5
