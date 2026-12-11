@@ -654,7 +654,9 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
       .getByRole("navigation", { name: "Settings navigation" })
       .getByRole("link", { name: "Appearance", exact: true })
       .click();
-    await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Appearance", level: 1 }),
+    ).toBeVisible();
   };
   await page.route("**/api/v1/files?*", (route) =>
     route.fulfill({
