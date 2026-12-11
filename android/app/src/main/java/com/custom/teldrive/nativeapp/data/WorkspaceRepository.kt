@@ -21,7 +21,12 @@ class WorkspaceRepository(
         )
         val securedValues = values.withGeneratedRuntimeKeys()
         profiles.upsert(profile)
-        secrets.save(profile.profileId, securedValues)
+        try {
+            secrets.save(profile.profileId, securedValues)
+        } catch (failure: Throwable) {
+            runCatching { profiles.delete(profile.profileId) }
+            throw failure
+        }
         if (profiles.selected() == null) profiles.select(profile.profileId)
         return profile.copy(isSelected = profiles.selected()?.profileId == profile.profileId)
     }
