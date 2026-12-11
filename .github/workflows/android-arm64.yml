@@ -29,6 +29,19 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
+      - name: Install Nix for the project-pinned Bun/just toolchain
+        uses: cachix/install-nix-action@v31
+
+      - name: Generate and build the embedded UI before Go package tests
+        run: |
+          nix develop --command bash -euo pipefail -c '
+            bun ci --cwd typespec
+            bun ci --cwd ui
+            bun run --cwd typespec generate:openapi
+            bun run --cwd ui generate:api
+            bun run --cwd ui build
+          '
+
       - name: Run Go unit tests
         run: go test ./...
 
