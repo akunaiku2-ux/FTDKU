@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +18,41 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TeldriveApiClientTest {
+    @Test
+    fun listFilesUsesBearerAuthCursorPagingAndParsesOptionalMetadata() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(200).setBody("""
+                {
+                  "items": [{
+                    "id": "file-1",
+                    "name": "A photo.jpg",
+                    "kind": "file",
+                    "mimeType": "image/jpeg",
+                    "encryption": false,
+                    "status": "active",
+                    "modTime": "2026-12-11T10:00:00Z",
+                    "generation": 3,
+                    "createdAt": "2026-12-10T10:00:00Z",
+                    "updatedAt": "2026-12-11T10:00:00Z"
+                  }],
+                  "nextCursor": "cursor-next"
+                }
+            """.trimIndent()))
+            val client = TeldriveApiClient(server.url("/").toString())
+
+            val page = client.listFiles("access-token", parentId = "parent id", cursor = "cursor+/=", limit = 50)
+            val request = server.takeRequest()
+
+            assertEquals("GET", request.method)
+            assertEquals("Bearer access-token", request.getHeader("Authorization"))
+            assertEquals("/api/v1/files?scope=folder&status=active&sort=name&order=asc&limit=50&parentId=parent+id&cursor=cursor%2B%2F%3D", request.path)
+            assertEquals("A photo.jpg", page.items.single().name)
+            assertEquals("image/jpeg", page.items.single().mimeType)
+            assertNull(page.items.single().size)
+            assertEquals("cursor-next", page.nextCursor)
+        }
+    }
+
     @Test
     fun phoneLoginUsesNativeVersionedApiAndE164Payload() = runBlocking {
         MockWebServer().use { server ->

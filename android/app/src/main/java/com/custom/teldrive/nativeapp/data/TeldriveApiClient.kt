@@ -5,11 +5,32 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class TeldriveApiException(val statusCode: Int, message: String) : Exception(message)
+
+@Keep
+data class TeldriveFile(
+    val id: String,
+    val parentId: String?,
+    val name: String,
+    val kind: String,
+    val mimeType: String?,
+    val size: Long?,
+    val encrypted: Boolean,
+    val status: String,
+    val modifiedAt: String,
+    val generation: Long,
+    val createdAt: String,
+    val updatedAt: String,
+    val parentPath: String?,
+)
+
+@Keep
+data class TeldriveFilePage(val items: List<TeldriveFile>, val nextCursor: String?)
 
 @Keep
 data class TelegramLoginFlow(
@@ -62,6 +83,55 @@ class TeldriveApiClient(baseUrl: String) {
             "The native app may only contact its local Teldrive engine"
         }
         apiBase = if (normalized.endsWith("/api")) normalized else "$normalized/api"
+    }
+
+    suspend fun listFiles(
+        accessToken: String,
+        parentId: String? = null,
+        cursor: String? = null,
+        limit: Int = 200,
+    ): TeldriveFilePage = withContext(Dispatchers.IO) {
+        require(accessToken.isNotBlank() && '\r' !in accessToken && '\n' !in accessToken) {
+            "A valid access token is required"
+        }
+        require(limit in 1..2000) { "File page size must be between 1 and 2000" }
+        val query = buildList {
+            add("scope=folder")
+            add("status=active")
+            add("sort=name")
+            add("order=asc")
+            add("limit=$limit")
+            parentId?.takeIf(String::isNotBlank)?.let { add("parentId=${encodeQuery(it)}") }
+            cursor?.takeIf(String::isNotBlank)?.let { add("cursor=${encodeQuery(it)}") }
+        }.joinToString("&")
+        val response = request(
+            "GET",
+            "/v1/files?$query",
+            body = null,
+            bearerToken = accessToken,
+        ).json()
+        val items = response.getJSONArray("items")
+        TeldriveFilePage(
+            items = (0 until items.length()).map { index ->
+                val item = items.getJSONObject(index)
+                TeldriveFile(
+                    id = item.getString("id"),
+                    parentId = item.optionalString("parentId"),
+                    name = item.getString("name"),
+                    kind = item.getString("kind"),
+                    mimeType = item.optionalString("mimeType"),
+                    size = if (item.isNull("size") || !item.has("size")) null else item.getLong("size"),
+                    encrypted = item.getBoolean("encryption"),
+                    status = item.getString("status"),
+                    modifiedAt = item.getString("modTime"),
+                    generation = item.getLong("generation"),
+                    createdAt = item.getString("createdAt"),
+                    updatedAt = item.getString("updatedAt"),
+                    parentPath = item.optionalString("parentPath"),
+                )
+            },
+            nextCursor = response.optionalString("nextCursor"),
+        )
     }
 
     suspend fun startPhoneLogin(phoneNumber: String): TelegramLoginFlow = withContext(Dispatchers.IO) {
@@ -118,26 +188,34 @@ class TeldriveApiClient(baseUrl: String) {
     private fun request(
         method: String,
         path: String,
-        body: JSONObject,
+        body: JSONObject?,
         acceptedStatuses: Set<Int> = setOf(200, 201),
+        bearerToken: String? = null,
     ): HttpResult {
         val connection = (URL(apiBase + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = CONNECT_TIMEOUT_MILLIS
             readTimeout = READ_TIMEOUT_MILLIS
             instanceFollowRedirects = false
-            doOutput = true
+            doOutput = body != null
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (body != null) setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            bearerToken?.let { setRequestProperty("Authorization", "Bearer $it") }
         }
         try {
-            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            body?.let { requestBody ->
+                connection.outputStream.use { it.write(requestBody.toString().toByteArray(Charsets.UTF_8)) }
+            }
             val status = connection.responseCode
             val input = if (status in 200..299) connection.inputStream else connection.errorStream
             val content = input?.use(::readLimited).orEmpty()
             if (status !in acceptedStatuses) {
-                val message = runCatching { JSONObject(content).optString("detail") }.getOrDefault("")
-                throw TeldriveApiException(status, message.ifBlank { "Teldrive request failed with HTTP $status" })
+                val message = runCatching {
+                    val envelope = JSONObject(content)
+                    envelope.optJSONObject("error")?.optString("message")?.takeIf(String::isNotBlank)
+                        ?: envelope.optString("detail").takeIf(String::isNotBlank)
+                }.getOrNull()
+                throw TeldriveApiException(status, message ?: "Teldrive request failed with HTTP $status")
             }
             return HttpResult(status, content)
         } finally {
@@ -189,3 +267,8 @@ class TeldriveApiClient(baseUrl: String) {
         }
     }
 }
+
+private fun encodeQuery(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
+
+private fun JSONObject.optionalString(name: String): String? =
+    if (!has(name) || isNull(name)) null else optString(name).takeIf(String::isNotBlank)
