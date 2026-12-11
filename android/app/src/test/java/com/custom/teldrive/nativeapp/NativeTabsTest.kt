@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.custom.teldrive.nativeapp.ui.TeldriveRoot
 import org.junit.Rule
 import org.junit.Test
@@ -35,10 +36,10 @@ class NativeTabsTest {
         compose.onNodeWithContentDescription("Switch workspace").performClick()
         compose.onNodeWithText("Add workspace").performClick()
 
-        compose.onNodeWithText("Neon PostgreSQL URL").assertIsDisplayed()
-        compose.onNodeWithText("API ID").assertIsDisplayed()
-        compose.onNodeWithText("API hash").assertIsDisplayed()
-        compose.onNodeWithText("Import config.toml").assertIsDisplayed()
-        compose.onNodeWithText("Explicitly allow LAN access").assertIsDisplayed()
+        compose.onNodeWithText("Neon PostgreSQL URL").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("API ID").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("API hash").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Import config.toml").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Explicitly allow LAN access").performScrollTo().assertIsDisplayed()
     }
 }
