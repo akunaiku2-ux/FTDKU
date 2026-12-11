@@ -492,11 +492,11 @@ test("sidebar active state follows route path and bookmark search state", async 
     ["/tasks/123", "Tasks"],
     ["/trash", "Trash"],
   ] as const;
-  await page.goto("/files");
+  await page.goto("/files", { waitUntil: "domcontentloaded" });
   const mainNav = page.getByRole("navigation", { name: "Main navigation" });
 
   for (const [path, activeLabel] of cases) {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: "domcontentloaded" });
     if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
     const activeLinks = mainNav.locator('a[class*="bg-accent/10"]');
     await expect(activeLinks).toHaveCount(1);

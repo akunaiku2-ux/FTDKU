@@ -652,6 +652,8 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
   await width.blur();
   await expect.poll(() => preferences.current().files.thumbnailWidth).toBe(320);
   await page.goto("/files?view=grid");
+  const grid = page.getByRole("grid", { name: "Files and folders" });
+  await expect(grid.getByRole("row", { name: "photo.png", exact: true })).toBeVisible();
   await expect.poll(() => requested.length).toBeGreaterThan(0);
   expect(["320", "640"]).toContain(requested[0].searchParams.get("w"));
   expect(requested[0].searchParams.has("h")).toBe(false);
