@@ -47,7 +47,9 @@ jobs:
           cat "$RUNNER_TEMP/ui-check.log"
           cat "$RUNNER_TEMP/ui-check.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::error title=UI check failed::See the step summary for full output."
+            detail="$(tail -n 30 "$RUNNER_TEMP/ui-check.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=UI check failed::$detail"
             exit "$status"
           fi
 

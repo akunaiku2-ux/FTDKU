@@ -50,7 +50,9 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/go-test.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::error title=Go unit tests failed::See the step summary for full test output."
+            detail="$(tail -n 30 "$RUNNER_TEMP/go-test.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Go unit tests failed::$detail"
             exit "$status"
           fi
 
@@ -96,7 +98,9 @@ jobs:
           install_status=$?
           cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$license_status" -ne 0 ] || [ "$install_status" -ne 0 ]; then
-            cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log"
+            detail="$(tail -n 30 "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Android SDK package install failed::$detail"
             exit 1
           fi
 
@@ -112,7 +116,9 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/android-unit-tests.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
-            echo "::error title=Android unit tests failed::See the step summary for full Gradle output."
+            detail="$(tail -n 30 "$RUNNER_TEMP/android-unit-tests.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Android unit tests failed::$detail"
             exit "$status"
           fi
 
