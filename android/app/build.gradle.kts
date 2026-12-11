@@ -61,6 +61,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
     implementation("androidx.datastore:datastore:1.2.1")
     implementation("org.tomlj:tomlj:1.1.1")
+    implementation("org.checkerframework:checker-qual:3.49.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("androidx.paging:paging-runtime-ktx:3.5.1")
     implementation("androidx.paging:paging-compose:3.5.1")
