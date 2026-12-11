@@ -67,7 +67,7 @@ jobs:
           readelf -h "$RUNNER_TEMP/teldrive-linux-arm64" | grep -E 'Class:|Machine:'
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -92,12 +92,12 @@ jobs:
         run: |
           set +e
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
-          yes | "$SDKMANAGER" --channel=3 --licenses > "$RUNNER_TEMP/android-licenses.log" 2>&1
+          yes | "$SDKMANAGER" --licenses > "$RUNNER_TEMP/android-licenses.log" 2>&1
           license_status=${PIPESTATUS[1]}
           if [ "$license_status" -ne 0 ] && grep -q 'All SDK package licenses accepted' "$RUNNER_TEMP/android-licenses.log"; then
             license_status=0
           fi
-          "$SDKMANAGER" --channel=3 --verbose "platforms;android-37" "build-tools;37.0.0" > "$RUNNER_TEMP/android-sdk-install.log" 2>&1
+          "$SDKMANAGER" --verbose "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/android-sdk-install.log" 2>&1
           install_status=$?
           cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$license_status" -ne 0 ] || [ "$install_status" -ne 0 ]; then
