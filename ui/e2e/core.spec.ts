@@ -637,7 +637,9 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
   const navigate = async (path: string) => {
     await page.goto(path, { waitUntil: "commit" });
     if (path === "/settings/appearance") {
-      await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible({ timeout: 15000 });
+      await expect(
+        page.getByRole("heading", { name: "Appearance" }),
+      ).toBeVisible({ timeout: 15000 });
     }
   };
   await page.route("**/api/v1/files?*", (route) =>
