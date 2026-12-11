@@ -14,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/tgdrive/teldrive/v2/internal/androidmode"
 	"github.com/tgdrive/teldrive/v2/internal/app"
 	"github.com/tgdrive/teldrive/v2/internal/config"
 	"github.com/tgdrive/teldrive/v2/internal/logging"
@@ -26,6 +27,14 @@ var (
 )
 
 func main() {
+	if err := androidmode.ConfigureResolver(os.LookupEnv); err != nil {
+		fmt.Fprintf(os.Stderr, "configure Android DNS resolver: %v\n", err)
+		os.Exit(1)
+	}
+	if err := androidmode.ConfigureRootCAs(os.LookupEnv); err != nil {
+		fmt.Fprintf(os.Stderr, "configure Android root certificates: %v\n", err)
+		os.Exit(1)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := newRootCommand().ExecuteContext(ctx); err != nil {

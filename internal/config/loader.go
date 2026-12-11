@@ -20,6 +20,7 @@ import (
 	"github.com/spf13/pflag"
 	stdmaps "maps"
 
+	"github.com/tgdrive/teldrive/v2/internal/androidmode"
 	"github.com/tgdrive/teldrive/v2/internal/database"
 	"github.com/tgdrive/teldrive/v2/internal/size"
 )
@@ -71,6 +72,11 @@ func (l *Loader) Load(flags *pflag.FlagSet) (Config, error) {
 	}
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
+	}
+	if androidmode.Enabled(l.lookup) {
+		if err := validateAndroidSandbox(cfg, l.lookup); err != nil {
+			return Config{}, err
+		}
 	}
 	return cfg, nil
 }
@@ -168,6 +174,9 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 }
 
 func (l *Loader) resolveConfigPath(flags *pflag.FlagSet) (string, error) {
+	if androidmode.Enabled(l.lookup) {
+		return l.resolveAndroidConfigPath(flags)
+	}
 	if flag := flags.Lookup("config"); flag != nil && flag.Value.String() != "" {
 		path := flag.Value.String()
 		if _, err := os.Stat(path); err != nil {
@@ -194,6 +203,40 @@ func (l *Loader) resolveConfigPath(flags *pflag.FlagSet) (string, error) {
 		}
 	}
 	return "", nil
+}
+
+// resolveAndroidConfigPath disables home/current-directory discovery and confines
+// configuration to the selected app-private profile directory.
+func (l *Loader) resolveAndroidConfigPath(flags *pflag.FlagSet) (string, error) {
+	filesDir, ok := l.lookup("TELDRIVE_ANDROID_FILES_DIR")
+	if !ok || !filepath.IsAbs(filesDir) {
+		return "", fmt.Errorf("%w: Android files directory must be provided as an absolute path", ErrInvalid)
+	}
+	profileID, ok := l.lookup("TELDRIVE_ANDROID_PROFILE_ID")
+	if !ok || profileID == "" || profileID == "." || profileID == ".." || filepath.Base(profileID) != profileID || strings.ContainsAny(profileID, `/\`) {
+		return "", fmt.Errorf("%w: Android profile ID is missing or invalid", ErrInvalid)
+	}
+	profileRoot := filepath.Clean(filepath.Join(filesDir, "profiles", profileID))
+	configPath := filepath.Join(profileRoot, "config.toml")
+	if flag := flags.Lookup("config"); flag != nil && flag.Value.String() != "" {
+		configPath = flag.Value.String()
+	}
+	if !filepath.IsAbs(configPath) {
+		return "", fmt.Errorf("%w: Android config path must be absolute", ErrInvalid)
+	}
+	configPath = filepath.Clean(configPath)
+	relative, err := filepath.Rel(profileRoot, configPath)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("%w: Android config path must stay inside the selected profile directory", ErrInvalid)
+	}
+	info, err := os.Stat(configPath)
+	if err != nil {
+		return "", fmt.Errorf("stat Android config file %q: %w", configPath, err)
+	}
+	if info.IsDir() {
+		return "", fmt.Errorf("%w: Android config path is a directory", ErrInvalid)
+	}
+	return configPath, nil
 }
 
 func parserForPath(path string) (koanf.Parser, error) {
