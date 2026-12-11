@@ -607,15 +607,17 @@ test("grid image previews stay bounded and stable while scrolling and switching 
     element.scrollTop = element.scrollHeight;
   });
   await expect(grid.getByText("photo-199.png", { exact: true })).toBeVisible();
-  // Every recycled image must still point at its own row's file.
-  for (const row of await grid.getByRole("row").all()) {
-    const name = (await row.getAttribute("aria-label")) ?? (await row.innerText());
-    const image = row.locator("img");
-    if (await image.count()) {
-      const source = await image.getAttribute("src");
-      const photo = name.match(/photo-(\d+)\.png/);
-      if (photo) expect(source).toContain(files[Number(photo[1])].id);
-    }
+  // Snapshot recycled rows in one DOM read: separate locator calls can race with
+  // the virtualizer detaching a row between scrolling and attribute inspection.
+  const visibleRows = await grid.getByRole("row").evaluateAll((rows) =>
+    rows.map((row) => ({
+      name: row.getAttribute("aria-label") ?? row.textContent ?? "",
+      source: row.querySelector("img")?.getAttribute("src") ?? null,
+    })),
+  );
+  for (const { name, source } of visibleRows) {
+    const photo = name.match(/photo-(\d+)\.png/);
+    if (photo && source) expect(source).toContain(files[Number(photo[1])].id);
   }
   await page.getByRole("button", { name: "List view", exact: true }).click();
   await expect(grid.locator("img")).toHaveCount(0);
