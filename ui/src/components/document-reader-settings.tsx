@@ -54,79 +54,101 @@ export function DocumentReaderSettings() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection title={t("pdf.brightness")} description={t("documents.brightnessHint")}>
+      <SettingsSection
+        title={t("pdf.brightness")}
+        description={t("documents.brightnessHint")}
+      >
         <PdfBrightnessSlider />
       </SettingsSection>
-      <SettingsSection title={t("documents.title")} description={t("documents.description")}>
-      <SettingsRow label={t("documents.cacheLabel")} description={t("documents.cacheHint")}>
-        <Switch
-          aria-label={t("documents.cacheSwitch")}
-          isSelected={settings.cacheEnabled}
-          isDisabled={busy}
-          onChange={(cacheEnabled) => void perform(() => configureDocumentCache({ cacheEnabled }))}
+      <SettingsSection
+        title={t("documents.title")}
+        description={t("documents.description")}
+      >
+        <SettingsRow
+          label={t("documents.cacheLabel")}
+          description={t("documents.cacheHint")}
         >
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Label>{t("documents.cacheSwitch")}</Label>
-          </Switch.Content>
-        </Switch>
-      </SettingsRow>
-      <SettingsRow label={t("documents.cacheLimit")} description={t("documents.cacheLimitHint")}>
-        <Select
-          aria-label={t("documents.cacheLimit")}
-          selectedKey={String(settings.cacheLimitMiB)}
-          isDisabled={busy || !settings.cacheEnabled}
-          onSelectionChange={(key) => {
-            if (key !== null)
-              void perform(() => configureDocumentCache({ cacheLimitMiB: Number(key) }));
-          }}
-        >
-          <Select.Trigger aria-label={t("documents.cacheLimit")}>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {[32, 64, 128, 256, 512, 1024].map((size) => (
-                <ListBox.Item
-                  key={size}
-                  id={String(size)}
-                  textValue={formatBytes(size * 1024 * 1024)}
-                >
-                  {formatBytes(size * 1024 * 1024)}
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-      </SettingsRow>
-      <SettingsRow label={t("documents.cacheUsage")} description={t("documents.cachePrivacy")}>
-        <div className="flex items-center justify-between gap-3">
-          <output aria-label={t("documents.cacheUsage")} className="text-xs text-muted">
-            {usage
-              ? t("documents.cacheUsageValue", {
-                  count: usage.files,
-                  size: formatBytes(usage.bytes),
-                })
-              : "—"}
-          </output>
-          <Button
-            size="sm"
-            variant="secondary"
+          <Switch
+            aria-label={t("documents.cacheSwitch")}
+            isSelected={settings.cacheEnabled}
             isDisabled={busy}
-            onPress={() => void perform(clearDocumentCache)}
+            onChange={(cacheEnabled) =>
+              void perform(() => configureDocumentCache({ cacheEnabled }))
+            }
           >
-            {busy ? <Spinner size="sm" /> : t("documents.clearCache")}
-          </Button>
-        </div>
-        {error ? (
-          <p role="alert" className="mt-2 text-xs text-danger">
-            {error}
-          </p>
-        ) : null}
-      </SettingsRow>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label>{t("documents.cacheSwitch")}</Label>
+            </Switch.Content>
+          </Switch>
+        </SettingsRow>
+        <SettingsRow
+          label={t("documents.cacheLimit")}
+          description={t("documents.cacheLimitHint")}
+        >
+          <Select
+            aria-label={t("documents.cacheLimit")}
+            selectedKey={String(settings.cacheLimitMiB)}
+            isDisabled={busy || !settings.cacheEnabled}
+            onSelectionChange={(key) => {
+              if (key !== null)
+                void perform(() =>
+                  configureDocumentCache({ cacheLimitMiB: Number(key) }),
+                );
+            }}
+          >
+            <Select.Trigger aria-label={t("documents.cacheLimit")}>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {[32, 64, 128, 256, 512, 1024].map((size) => (
+                  <ListBox.Item
+                    key={size}
+                    id={String(size)}
+                    textValue={formatBytes(size * 1024 * 1024)}
+                  >
+                    {formatBytes(size * 1024 * 1024)}
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          label={t("documents.cacheUsage")}
+          description={t("documents.cachePrivacy")}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <output
+              aria-label={t("documents.cacheUsage")}
+              className="text-xs text-muted"
+            >
+              {usage
+                ? t("documents.cacheUsageValue", {
+                    count: usage.files,
+                    size: formatBytes(usage.bytes),
+                  })
+                : "—"}
+            </output>
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={busy}
+              onPress={() => void perform(clearDocumentCache)}
+            >
+              {busy ? <Spinner size="sm" /> : t("documents.clearCache")}
+            </Button>
+          </div>
+          {error ? (
+            <p role="alert" className="mt-2 text-xs text-danger">
+              {error}
+            </p>
+          ) : null}
+        </SettingsRow>
       </SettingsSection>
     </div>
   );
