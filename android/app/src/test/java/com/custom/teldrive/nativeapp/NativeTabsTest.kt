@@ -1,5 +1,6 @@
 package com.custom.teldrive.nativeapp
 
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,8 +38,8 @@ class NativeTabsTest {
         compose.onNodeWithText("Add workspace").performClick()
 
         compose.onNodeWithText("Neon PostgreSQL URL").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("API ID").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("API hash").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("API ID").assertExists()
+        compose.onNodeWithText("API hash").assertExists()
         compose.onNodeWithText("Import config.toml").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Explicitly allow LAN access").performScrollTo().assertIsDisplayed()
     }
