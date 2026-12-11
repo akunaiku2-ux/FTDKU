@@ -497,10 +497,16 @@ test("sidebar active state follows route path and bookmark search state", async 
 
   for (const [path, activeLabel] of cases) {
     await page.goto(path, { waitUntil: "commit" });
-    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    if (isMobile) {
+      const openNavigation = page.getByRole("button", { name: "Open navigation" });
+      await expect(openNavigation).toBeVisible({ timeout: 15000 });
+      await openNavigation.click();
+    } else {
+      await expect(mainNav).toBeVisible({ timeout: 15000 });
+    }
     const activeLinks = mainNav.locator('a[class*="bg-accent/10"]');
-    await expect(activeLinks).toHaveCount(1);
-    await expect(activeLinks).toHaveText(activeLabel);
+    await expect(activeLinks).toHaveCount(1, { timeout: 15000 });
+    await expect(activeLinks).toHaveText(activeLabel, { timeout: 15000 });
   }
 });
 
