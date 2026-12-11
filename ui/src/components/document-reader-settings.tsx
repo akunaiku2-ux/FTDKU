@@ -7,6 +7,7 @@ import {
   documentCacheUsage,
 } from "@/features/files/document-cache";
 import { useDocumentSettings } from "@/lib/document-settings";
+import { PdfBrightnessSlider } from "@/components/pdf-brightness-slider";
 import { useFormatBytes } from "@/lib/format";
 import { useAppLocale } from "@/lib/locale";
 import { SettingsRow, SettingsSection } from "./settings-layout";
@@ -52,7 +53,11 @@ export function DocumentReaderSettings() {
   }
 
   return (
-    <SettingsSection title={t("documents.title")} description={t("documents.description")}>
+    <div className="space-y-6">
+      <SettingsSection title={t("pdf.brightness")} description={t("documents.brightnessHint")}>
+        <PdfBrightnessSlider />
+      </SettingsSection>
+      <SettingsSection title={t("documents.title")} description={t("documents.description")}>
       <SettingsRow label={t("documents.cacheLabel")} description={t("documents.cacheHint")}>
         <Switch
           aria-label={t("documents.cacheSwitch")}
@@ -122,6 +127,7 @@ export function DocumentReaderSettings() {
           </p>
         ) : null}
       </SettingsRow>
-    </SettingsSection>
+      </SettingsSection>
+    </div>
   );
 }
