@@ -34,6 +34,8 @@ func TestContainerImageCacheDefaults(t *testing.T) {
 			for _, override := range []string{"/var/cache/teldrive/images", "/var/cache/custom-images", ""} {
 				values := map[string]string{
 					"TELDRIVE_DATABASE_URL":           "postgres://example/teldrive",
+					"TELDRIVE_TELEGRAM_APP_ID":        "12345",
+					"TELDRIVE_TELEGRAM_APP_HASH":      "test-telegram-app-hash",
 					"TELDRIVE_SECURITY_SIGNING_KEY":   "0123456789abcdef0123456789abcdef",
 					"TELDRIVE_SECURITY_DATA_KEY":      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
 					"TELDRIVE_CACHE_IMAGES_DIRECTORY": override,
@@ -57,6 +59,8 @@ func TestImageCacheDefaultsAndOverrides(t *testing.T) {
 	}
 	values := map[string]string{
 		"TELDRIVE_DATABASE_URL":           "postgres://example/teldrive",
+		"TELDRIVE_TELEGRAM_APP_ID":        "12345",
+		"TELDRIVE_TELEGRAM_APP_HASH":      "test-telegram-app-hash",
 		"TELDRIVE_SECURITY_SIGNING_KEY":   "0123456789abcdef0123456789abcdef",
 		"TELDRIVE_SECURITY_DATA_KEY":      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
 		"TELDRIVE_CACHE_IMAGES_DIRECTORY": "/var/cache/images",

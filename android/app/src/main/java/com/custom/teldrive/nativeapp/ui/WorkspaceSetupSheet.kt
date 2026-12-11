@@ -34,6 +34,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+
+private const val MAX_CONFIG_BYTES = 1_048_576
 
 @Composable
 fun WorkspaceSetupSheet(
@@ -56,8 +59,19 @@ fun WorkspaceSetupSheet(
             scope.launch {
                 try {
                     val content = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        val input = context.contentResolver.openInputStream(uri)
                             ?: error("Could not open the selected TOML file")
+                        input.use {
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8_192)
+                            while (true) {
+                                val count = it.read(buffer)
+                                if (count < 0) break
+                                require(output.size() + count <= MAX_CONFIG_BYTES) { "TOML file is too large" }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray().toString(Charsets.UTF_8)
+                        }
                     }
                     val secrets = ConfigToml.parse(content)
                     pastedConfig = content

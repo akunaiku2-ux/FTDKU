@@ -18,6 +18,8 @@ func TestDiskCacheDefaults(t *testing.T) {
 func TestLoadDiskCacheEnvironment(t *testing.T) {
 	values := map[string]string{
 		"TELDRIVE_DATABASE_URL":             "postgres://example/teldrive",
+		"TELDRIVE_TELEGRAM_APP_ID":          "12345",
+		"TELDRIVE_TELEGRAM_APP_HASH":        "test-telegram-app-hash",
 		"TELDRIVE_SECURITY_SIGNING_KEY":     "0123456789abcdef0123456789abcdef",
 		"TELDRIVE_SECURITY_DATA_KEY":        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
 		"TELDRIVE_CACHE_DISK_DIRECTORY":     "/var/cache/teldrive",

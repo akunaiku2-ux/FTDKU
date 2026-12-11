@@ -2,6 +2,7 @@ package com.custom.teldrive.nativeapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.custom.teldrive.nativeapp.ui.TeldriveRoot
@@ -26,5 +27,17 @@ class NativeTabsTest {
         }
         compose.onNodeWithText("Files").performClick()
         compose.onNodeWithText("Browse folders and files from your connected drive.").assertIsDisplayed()
+    }
+
+    @Test
+    fun workspaceSwitcherOpensNativeConfigForm() {
+        compose.setContent { TeldriveRoot() }
+        compose.onNodeWithContentDescription("Switch workspace").performClick()
+        compose.onNodeWithText("Add workspace").performClick()
+
+        compose.onNodeWithText("Neon PostgreSQL URL").assertIsDisplayed()
+        compose.onNodeWithText("API ID").assertIsDisplayed()
+        compose.onNodeWithText("API hash").assertIsDisplayed()
+        compose.onNodeWithText("Import config.toml").assertIsDisplayed()
     }
 }
