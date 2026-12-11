@@ -1,0 +1,166 @@
+name: Android arm64-v8a
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Go and native Android verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Install Nix for the project-pinned Bun/just toolchain
+        uses: cachix/install-nix-action@v31
+
+      - name: Generate and build the embedded UI before Go package tests
+        run: |
+          nix develop --command bash -euo pipefail -c '
+            bun ci --cwd typespec
+            bun ci --cwd ui
+            bun run --cwd typespec generate:openapi
+            bun run --cwd ui generate:api
+            bun run --cwd ui build
+          '
+
+      - name: Run Go unit tests
+        shell: bash
+        run: |
+          set +e
+          go test ./... > "$RUNNER_TEMP/go-test.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/go-test.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            detail="$(tail -n 30 "$RUNNER_TEMP/go-test.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Go unit tests failed::$detail"
+            exit "$status"
+          fi
+
+      - name: Verify Go ARM64 cross-build (Linux executable, not Android shared object)
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: arm64
+        run: |
+          go build -trimpath -o "$RUNNER_TEMP/teldrive-linux-arm64" ./cmd/teldrive
+          file "$RUNNER_TEMP/teldrive-linux-arm64"
+          readelf -h "$RUNNER_TEMP/teldrive-linux-arm64" | grep -E 'Class:|Machine:'
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Verify GitHub-hosted Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?GitHub runner did not expose ANDROID_HOME}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "No Android SDK command-line tools found under $ANDROID_HOME" >&2
+            find "$ANDROID_HOME" -maxdepth 3 -type d -print | head -n 100
+            exit 1
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          "$SDKMANAGER" --version
+
+      - name: Install Android platform and build tools
+        shell: bash
+        run: |
+          set +e
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          yes | "$SDKMANAGER" --licenses > "$RUNNER_TEMP/android-licenses.log" 2>&1
+          license_status=${PIPESTATUS[1]}
+          if [ "$license_status" -ne 0 ] && grep -q 'All SDK package licenses accepted' "$RUNNER_TEMP/android-licenses.log"; then
+            license_status=0
+          fi
+          "$SDKMANAGER" --verbose "platforms;android-36" "build-tools;36.0.0" > "$RUNNER_TEMP/android-sdk-install.log" 2>&1
+          install_status=$?
+          cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$license_status" -ne 0 ] || [ "$install_status" -ne 0 ]; then
+            tr '\r' '\n' < "$RUNNER_TEMP/android-sdk-install.log" | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' > "$RUNNER_TEMP/android-sdk-install-normalized.log"
+            sdk_detail="$(grep -Ei 'error|failed|not found|no such|unable|exception|warning|license|package path' "$RUNNER_TEMP/android-sdk-install-normalized.log" | tail -n 12 | cut -c1-220 | tr '\n' ' ')"
+            if [ -z "$sdk_detail" ]; then
+              sdk_detail="$(tail -n 12 "$RUNNER_TEMP/android-sdk-install-normalized.log" | cut -c1-220 | tr '\n' ' ')"
+            fi
+            detail="license_status=$license_status install_status=$install_status; $sdk_detail"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Android SDK package install failed::$detail"
+            echo '### Android SDK install failure details' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 "$RUNNER_TEMP/android-sdk-install-normalized.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Run Android unit and Compose/Robolectric tests
+        working-directory: android
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest > "$RUNNER_TEMP/android-unit-tests.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/android-unit-tests.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            detail="$(tail -n 30 "$RUNNER_TEMP/android-unit-tests.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            echo "::error title=Android unit tests failed::$detail"
+            exit "$status"
+          fi
+
+      - name: Run Android lint
+        working-directory: android
+        run: ./gradlew --no-daemon :app:lintDebug
+
+      - name: Build debug and R8-minified release APKs
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+
+      - name: Verify package identity and ABI policy
+        run: |
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n1)"
+          test -n "$AAPT2"
+          scripts/verify_android_apk.sh android/app/build/outputs/apk/debug/app-debug.apk "$AAPT2"
+          scripts/verify_android_apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$AAPT2"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teldrive-Native-arm64-v8a-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload minified release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teldrive-Native-arm64-v8a-release
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
