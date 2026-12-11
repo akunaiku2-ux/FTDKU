@@ -7,14 +7,17 @@ user="teldrive"
 password="teldrive"
 database="teldrive_test"
 
-if command -v podman >/dev/null 2>&1; then
-  runtime=podman
-elif command -v docker >/dev/null 2>&1; then
+# Prefer Docker when available: hosted CI runners provide a configured Docker
+# daemon, while the Podman client in the Nix shell may not have a usable runtime.
+if command -v docker >/dev/null 2>&1; then
   runtime=docker
+elif command -v podman >/dev/null 2>&1; then
+  runtime=podman
 else
   echo "podman or docker is required" >&2
   exit 1
 fi
+echo "Using PostgreSQL container runtime: $runtime"
 
 cleanup() {
   "$runtime" rm -f "$name" >/dev/null 2>&1 || true
