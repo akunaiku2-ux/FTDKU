@@ -634,6 +634,7 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
 }) => {
   const preferences = await installPreferencesApi(page);
   const requested: URL[] = [];
+  const navigate = (path: string) => page.goto(path, { waitUntil: "commit" });
   await page.route("**/api/v1/files?*", (route) =>
     route.fulfill({
       json: { items: [{ ...activeFiles[1], name: "photo.png", mimeType: "image/png" }] },
@@ -643,7 +644,7 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
     requested.push(new URL(route.request().url()));
     return route.fulfill({ status: 415 });
   });
-  await page.goto("/settings/appearance");
+  await navigate("/settings/appearance");
   const toggle = page.getByRole("switch", { name: "Show thumbnails", exact: true });
   const width = page.getByRole("textbox", { name: "Thumbnail width (pixels)", exact: true });
   await expect(toggle).toBeChecked();
@@ -651,32 +652,32 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
   await width.fill("320");
   await width.blur();
   await expect.poll(() => preferences.current().files.thumbnailWidth).toBe(320);
-  await page.goto("/files?view=grid");
+  await navigate("/files?view=grid");
   const grid = page.getByRole("grid", { name: "Files and folders" });
   await expect(grid.getByRole("row", { name: "photo.png", exact: true })).toBeVisible();
   await expect.poll(() => requested.length).toBeGreaterThan(0);
   expect(["320", "640"]).toContain(requested[0].searchParams.get("w"));
   expect(requested[0].searchParams.has("h")).toBe(false);
-  await page.goto("/settings/appearance");
+  await navigate("/settings/appearance");
   await expect(width).toHaveValue("320");
   await toggle.press("Space");
   await expect.poll(() => preferences.current().files.thumbnails).toBe(false);
   await expect(width).toBeDisabled();
   requested.length = 0;
-  await page.goto("/files?view=grid");
+  await navigate("/files?view=grid");
   const row = page.getByRole("row", { name: "photo.png", exact: true });
   await expect(row).toBeVisible();
   await expect(row.locator("img")).toHaveCount(0);
   expect(requested).toHaveLength(0);
-  await page.reload();
+  await page.reload({ waitUntil: "commit" });
   await expect(row).toBeVisible();
   expect(requested).toHaveLength(0);
-  await page.goto("/settings/appearance");
+  await navigate("/settings/appearance");
   await expect(toggle).not.toBeChecked();
   await toggle.press("Space");
   await expect.poll(() => preferences.current().files.thumbnails).toBe(true);
   await expect(width).toHaveValue("320");
-  await page.goto("/files?view=grid");
+  await navigate("/files?view=grid");
   await expect.poll(() => requested.length).toBeGreaterThan(0);
   expect(["320", "640"]).toContain(requested[0].searchParams.get("w"));
 });
