@@ -101,13 +101,18 @@ jobs:
           install_status=$?
           cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$license_status" -ne 0 ] || [ "$install_status" -ne 0 ]; then
-            sdk_detail="$(grep -Ei 'error|failed|not found|no such|unable|exception|warning' "$RUNNER_TEMP/android-sdk-install.log" | tail -n 15 | cut -c1-240 | tr '\r\n' '  ')"
+            tr '\r' '\n' < "$RUNNER_TEMP/android-sdk-install.log" | sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' > "$RUNNER_TEMP/android-sdk-install-normalized.log"
+            sdk_detail="$(grep -Ei 'error|failed|not found|no such|unable|exception|warning|license|package path' "$RUNNER_TEMP/android-sdk-install-normalized.log" | tail -n 12 | cut -c1-220 | tr '\n' ' ')"
             if [ -z "$sdk_detail" ]; then
-              sdk_detail="$(tail -n 10 "$RUNNER_TEMP/android-sdk-install.log" | cut -c1-240 | tr '\r\n' '  ')"
+              sdk_detail="$(tail -n 12 "$RUNNER_TEMP/android-sdk-install-normalized.log" | cut -c1-220 | tr '\n' ' ')"
             fi
             detail="license_status=$license_status install_status=$install_status; $sdk_detail"
             detail="${detail//'%'/'%25'}"
             echo "::error title=Android SDK package install failed::$detail"
+            echo '### Android SDK install failure details' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 "$RUNNER_TEMP/android-sdk-install-normalized.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
