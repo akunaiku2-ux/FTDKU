@@ -57,7 +57,19 @@ jobs:
         run: just build
 
       - name: Run unit and PostgreSQL integration tests
-        run: just test-integration
+        run: |
+          set +e
+          just test-integration > "$RUNNER_TEMP/integration-test.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/integration-test.log"
+          if [ "$status" -ne 0 ]; then
+            detail="$(tail -n 30 "$RUNNER_TEMP/integration-test.log" | cut -c1-300 | tr '\r\n' '  ')"
+            detail="${detail//'%'/'%25'}"
+            detail="${detail//$'\r'/'%0D'}"
+            detail="${detail//$'\n'/'%0A'}"
+            echo "::error title=Integration test failure::$detail"
+            exit "$status"
+          fi
 
       - name: Upload browser test reports
         if: ${{ !cancelled() }}
