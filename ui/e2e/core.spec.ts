@@ -665,8 +665,8 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
     requested.push(new URL(route.request().url()));
     return route.fulfill({ status: 415 });
   });
-  await page.goto("/settings/appearance", { waitUntil: "commit" });
-  await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  await page.goto("/files");
+  await goAppearance();
   const toggle = page.getByRole("switch", { name: "Show thumbnails", exact: true });
   const width = page.getByRole("textbox", { name: "Thumbnail width (pixels)", exact: true });
   await expect(toggle).toBeVisible({ timeout: 15000 });

@@ -523,7 +523,7 @@ test("sidebar active state follows route path and bookmark search state", async 
     const activeLinks = mainNav.locator('a[class*="bg-accent/10"]');
     await expect(activeLinks).toHaveCount(1);
     await expect(activeLinks).toHaveText(activeLabel);
-    if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Close navigation" }).last().click();
   }
 
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
@@ -534,7 +534,7 @@ test("sidebar active state follows route path and bookmark search state", async 
   await expect(activeLinks).toHaveCount(1);
   await expect(activeLinks).toHaveText("Tasks");
   await expect(page).toHaveURL(/\/tasks\/123$/);
-  if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Close navigation" }).last().click();
 });
 
 test("Recent lists files modified within 30 days across the drive", async ({ page }) => {
