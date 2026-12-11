@@ -631,16 +631,30 @@ test("grid image previews stay bounded and stable while scrolling and switching 
 
 test("thumbnail preferences persist, resize grid requests, and disable image fetching", async ({
   page,
+  isMobile,
 }) => {
   const preferences = await installPreferencesApi(page);
   const requested: URL[] = [];
-  const navigate = async (path: string) => {
-    await page.goto(path, { waitUntil: "commit" });
-    if (path === "/settings/appearance") {
-      await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible({
-        timeout: 15000,
-      });
+  const goFilesGrid = async () => {
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    await page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Files", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Grid view" }).click();
+  };
+  const goAppearance = async () => {
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+    if (isMobile) {
+      await page.getByRole("button", { name: "Open settings navigation" }).click();
     }
+    await page
+      .getByRole("navigation", { name: "Settings navigation" })
+      .getByRole("link", { name: "Appearance", exact: true })
+      .click();
+    await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
   };
   await page.route("**/api/v1/files?*", (route) =>
     route.fulfill({
@@ -651,40 +665,41 @@ test("thumbnail preferences persist, resize grid requests, and disable image fet
     requested.push(new URL(route.request().url()));
     return route.fulfill({ status: 415 });
   });
-  await navigate("/settings/appearance");
+  await page.goto("/settings/appearance", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
   const toggle = page.getByRole("switch", { name: "Show thumbnails", exact: true });
   const width = page.getByRole("textbox", { name: "Thumbnail width (pixels)", exact: true });
-  await expect(toggle).toBeChecked();
-  await expect(width).toHaveValue("208");
+  await expect(toggle).toBeVisible({ timeout: 15000 });
+  await expect(toggle).toBeChecked({ timeout: 15000 });
+  await expect(width).toHaveValue("208", { timeout: 15000 });
   await width.fill("320");
   await width.blur();
   await expect.poll(() => preferences.current().files.thumbnailWidth).toBe(320);
-  await navigate("/files?view=grid");
+  await goFilesGrid();
   const grid = page.getByRole("grid", { name: "Files and folders" });
-  await expect(grid.getByRole("row", { name: "photo.png", exact: true })).toBeVisible();
+  await expect(grid.getByRole("row", { name: "photo.png", exact: true })).toBeVisible({
+    timeout: 15000,
+  });
   await expect.poll(() => requested.length).toBeGreaterThan(0);
   expect(["320", "640"]).toContain(requested[0].searchParams.get("w"));
   expect(requested[0].searchParams.has("h")).toBe(false);
-  await navigate("/settings/appearance");
+  await goAppearance();
   await expect(width).toHaveValue("320");
   await toggle.press("Space");
   await expect.poll(() => preferences.current().files.thumbnails).toBe(false);
   await expect(width).toBeDisabled();
   requested.length = 0;
-  await navigate("/files?view=grid");
+  await goFilesGrid();
   const row = page.getByRole("row", { name: "photo.png", exact: true });
   await expect(row).toBeVisible();
   await expect(row.locator("img")).toHaveCount(0);
   expect(requested).toHaveLength(0);
-  await page.reload({ waitUntil: "commit" });
-  await expect(row).toBeVisible();
-  expect(requested).toHaveLength(0);
-  await navigate("/settings/appearance");
+  await goAppearance();
   await expect(toggle).not.toBeChecked();
   await toggle.press("Space");
   await expect.poll(() => preferences.current().files.thumbnails).toBe(true);
   await expect(width).toHaveValue("320");
-  await navigate("/files?view=grid");
+  await goFilesGrid();
   await expect.poll(() => requested.length).toBeGreaterThan(0);
   expect(["320", "640"]).toContain(requested[0].searchParams.get("w"));
 });

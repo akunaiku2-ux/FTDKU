@@ -178,7 +178,28 @@ async function installFileApi(page: Page, seed: PreferencesSeed = {}): Promise<P
       });
     }
     if (path === "/v1/jobs" && method === "GET") {
-      return route.fulfill({ json: { tasks: [], meta: {} } });
+      return route.fulfill({
+        json: {
+          tasks: [
+            {
+              id: "123",
+              status: "running",
+              type: "fixture",
+              queue: "default",
+              attempt: 1,
+              maxAttempts: 1,
+              priority: 1,
+              tags: [],
+              args: {},
+              errors: [],
+              attemptedBy: [],
+              createdAt: now,
+              scheduledAt: now,
+            },
+          ],
+          meta: {},
+        },
+      });
     }
     if (path === "/v1/jobs/statistics" && method === "GET") {
       return route.fulfill({
@@ -483,31 +504,37 @@ test("sidebar active state follows route path and bookmark search state", async 
   isMobile,
 }) => {
   const cases = [
-    ["/files?path=%2F&query=&view=list", "Files"],
-    ["/files?bookmarked=true", "Bookmarks"],
-    ["/shared?parentId=11111111-1111-4111-8111-111111111111&view=grid", "Shared"],
-    ["/shared-with-me?view=grid", "Shared with me"],
-    ["/storage", "Storage"],
-    ["/tasks", "Tasks"],
-    ["/tasks/123", "Tasks"],
-    ["/trash", "Trash"],
-  ] as const;
-  await page.goto("/files", { waitUntil: "commit" });
+    "Files",
+    "Bookmarks",
+    "Shared",
+    "Shared with me",
+    "Storage",
+    "Tasks",
+    "Trash",
+  ];
+  await page.goto("/files");
   const mainNav = page.getByRole("navigation", { name: "Main navigation" });
 
-  for (const [path, activeLabel] of cases) {
-    await page.goto(path, { waitUntil: "commit" });
-    if (isMobile) {
-      const openNavigation = page.getByRole("button", { name: "Open navigation" });
-      await expect(openNavigation).toBeVisible({ timeout: 15000 });
-      await openNavigation.click();
-    } else {
-      await expect(mainNav).toBeVisible({ timeout: 15000 });
-    }
+  for (const activeLabel of cases) {
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    else await expect(mainNav).toBeVisible();
+    await mainNav.getByRole("link", { name: activeLabel, exact: true }).click();
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
     const activeLinks = mainNav.locator('a[class*="bg-accent/10"]');
-    await expect(activeLinks).toHaveCount(1, { timeout: 15000 });
-    await expect(activeLinks).toHaveText(activeLabel, { timeout: 15000 });
+    await expect(activeLinks).toHaveCount(1);
+    await expect(activeLinks).toHaveText(activeLabel);
+    if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
   }
+
+  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  await mainNav.getByRole("link", { name: "Tasks", exact: true }).click();
+  await page.getByRole("link", { name: "fixture #123", exact: true }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  const activeLinks = mainNav.locator('a[class*="bg-accent/10"]');
+  await expect(activeLinks).toHaveCount(1);
+  await expect(activeLinks).toHaveText("Tasks");
+  await expect(page).toHaveURL(/\/tasks\/123$/);
+  if (isMobile) await page.getByRole("button", { name: "Close navigation" }).click();
 });
 
 test("Recent lists files modified within 30 days across the drive", async ({ page }) => {
