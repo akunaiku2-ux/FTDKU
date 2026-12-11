@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.custom.teldrive.nativeapp"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.custom.teldrive.nativeapp"
