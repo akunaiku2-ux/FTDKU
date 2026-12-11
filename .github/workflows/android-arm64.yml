@@ -92,7 +92,7 @@ jobs:
         run: |
           set +e
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
-          "$SDKMANAGER" --licenses < <(yes) > "$RUNNER_TEMP/android-licenses.log" 2>&1
+          "$SDKMANAGER" --channel=3 --licenses < <(yes) > "$RUNNER_TEMP/android-licenses.log" 2>&1
           license_status=$?
           "$SDKMANAGER" --channel=3 --verbose "platforms;android-37" "build-tools;37.0.0" > "$RUNNER_TEMP/android-sdk-install.log" 2>&1
           install_status=$?
