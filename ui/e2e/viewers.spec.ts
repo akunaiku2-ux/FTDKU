@@ -925,9 +925,9 @@ test("document cache settings clear stored content and disabling stops caching",
     return route.fulfill({ body: pdf, contentType: "application/pdf", headers: { ETag: '"v1"' } });
   });
   await page.goto("/settings/reader");
-  await expect(page.getByRole("slider", { name: "PDF page brightness", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("slider", { name: "PDF page brightness", exact: true }),
+  ).toBeVisible();
   const toggle = page.getByRole("switch", { name: "Keep documents in this browser", exact: true });
   await expect(toggle).not.toBeChecked();
   await toggle.focus();
