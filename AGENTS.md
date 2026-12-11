@@ -2,7 +2,7 @@
 
 ## Current architecture
 
-This repository now contains the upstream Teldrive v2 Go server source (imported from `tgdrive/teldrive` revision `eb84a7763855452da991f77aa50593880b366244`, 2026-12-07) alongside the planned native Android client. The Android application has not yet been created. `cmd/teldrive` is the Go entrypoint; `internal/app` composes services and lifecycle; API definitions originate in `typespec/`; SQL queries live in `db/queries/` and migrations in `db/migrations/`; `ui/` is the existing browser UI. For the Android work, create a separate `android/` native client and do not embed the browser UI in a WebView.
+This repository now contains the upstream Teldrive v2 Go server source (imported from `tgdrive/teldrive` revision `eb84a7763855452da991f77aa50593880b366244`, 2026-12-07) alongside an initial native Android Compose client scaffold. The Android app currently has a five-tab shell and local workspace metadata/secret-storage primitives; engine/API, transfer, and media integration remain in progress. `cmd/teldrive` is the Go entrypoint; `internal/app` composes services and lifecycle; API definitions originate in `typespec/`; SQL queries live in `db/queries/` and migrations in `db/migrations/`; `ui/` is the existing browser UI. For the Android work, create a separate `android/` native client and do not embed the browser UI in a WebView.
 
 ## Hard safety requirements
 
