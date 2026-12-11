@@ -94,14 +94,18 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
           yes | "$SDKMANAGER" --channel=3 --licenses > "$RUNNER_TEMP/android-licenses.log" 2>&1
           license_status=${PIPESTATUS[1]}
+          if [ "$license_status" -ne 0 ] && grep -q 'All SDK package licenses accepted' "$RUNNER_TEMP/android-licenses.log"; then
+            license_status=0
+          fi
           "$SDKMANAGER" --channel=3 --verbose "platforms;android-37" "build-tools;37.0.0" > "$RUNNER_TEMP/android-sdk-install.log" 2>&1
           install_status=$?
           cat "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" >> "$GITHUB_STEP_SUMMARY"
           if [ "$license_status" -ne 0 ] || [ "$install_status" -ne 0 ]; then
-            detail="$(grep -Ei 'error|failed|not found|no such|unable|exception|warning' "$RUNNER_TEMP/android-licenses.log" "$RUNNER_TEMP/android-sdk-install.log" | tail -n 20 | cut -c1-240 | tr '\r\n' '  ')"
-            if [ -z "$detail" ]; then
-              detail="$(tail -n 10 "$RUNNER_TEMP/android-sdk-install.log" | cut -c1-240 | tr '\r\n' '  ')"
+            sdk_detail="$(grep -Ei 'error|failed|not found|no such|unable|exception|warning' "$RUNNER_TEMP/android-sdk-install.log" | tail -n 15 | cut -c1-240 | tr '\r\n' '  ')"
+            if [ -z "$sdk_detail" ]; then
+              sdk_detail="$(tail -n 10 "$RUNNER_TEMP/android-sdk-install.log" | cut -c1-240 | tr '\r\n' '  ')"
             fi
+            detail="license_status=$license_status install_status=$install_status; $sdk_detail"
             detail="${detail//'%'/'%25'}"
             echo "::error title=Android SDK package install failed::$detail"
             exit 1
