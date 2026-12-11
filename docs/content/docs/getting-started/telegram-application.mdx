@@ -1,0 +1,42 @@
+---
+title: Custom Telegram application
+description: Override Teldrive's built-in public Telegram app credentials.
+---
+
+Teldrive does not embed Telegram application credentials. Each installation must provide its own `api_id` and `api_hash` privately through environment variables or a protected local config file.
+
+## Create credentials
+
+1. Open `https://my.telegram.org`.
+2. Sign in.
+3. Open **API development tools**.
+4. Create an application.
+5. Copy `api_id` and `api_hash`.
+
+Keep the API hash private.
+
+## Configure
+
+Environment:
+
+```bash
+# Supply values through your secret manager or an untracked local environment file.
+TELDRIVE_TELEGRAM_APP_ID="$TELEGRAM_APP_ID"
+TELDRIVE_TELEGRAM_APP_HASH="$TELEGRAM_APP_HASH"
+```
+
+YAML:
+
+Do not commit credential values in YAML. Configure `TELDRIVE_TELEGRAM_APP_ID` and `TELDRIVE_TELEGRAM_APP_HASH` in the service's secret environment instead.
+
+TOML:
+
+For a local TOML file, set these keys locally, restrict the file permissions, and ensure it is excluded from version control:
+
+```toml
+[telegram]
+app-id = 0 # replace locally; do not commit your real value
+app-hash = "" # replace locally; do not commit your real value
+```
+
+For proxy, retry, rate-limit, and filesystem-backend settings, see [Telegram settings](/configuration/telegram).

@@ -1,5 +1,12 @@
-# FTDKU
+# Teldrive Native Android
 
-Native Android client and embedded-engine work is planned here, but this repository is currently only a starter repository. It does **not** yet contain the `tgdrive/teldrive` Go source or an Android/Gradle project, so no APK can be built from this checkout today.
+This repository contains the Teldrive v2 Go server and its existing browser UI. Native Android development is being added as a separate `android/` client; the Android app must use Compose and platform APIs and must not use WebView.
 
-Before implementation, review [AGENTS.md](AGENTS.md) for the safety invariants and build gates, and the curated checklists under `.agents/skills/`. Upstream projects are documented as references only in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); no upstream application code has been copied into this repository.
+## Current status
+
+- Go server source imported from `tgdrive/teldrive` revision `eb84a7763855452da991f77aa50593880b366244` (2026-12-07; v2.0.17 line).
+- Go configuration defaults and checked-in samples no longer embed Telegram application ID/hash values; remote Telegram mode requires private runtime configuration.
+- The native Android project, embedded Android engine adaptations, Aria2 integration, and APK CI are still pending.
+- See [AGENTS.md](AGENTS.md) for safety constraints, build commands, and repository architecture. Agent skills live under `.agents/skills/`.
+
+Do not point local tests or exploratory work at a production Neon database. Use disposable local or Neon branch databases and verify migrations before deployment.

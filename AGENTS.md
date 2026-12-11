@@ -1,44 +1,53 @@
-# Agent Engineering Guide
+# Engineering guide
 
-## Repository reality and intended architecture
+## Current architecture
 
-This checkout is currently a one-file repository (`README.md`) at the initial commit. It is **not** a `tgdrive/teldrive` source checkout: there is no `go.mod`, `cmd/teldrive/`, `internal/`, `openapi/`, `.github/workflows/`, Gradle project, or `android/` application yet. Do not claim or build against those components until they are added and audited. The intended product architecture, if approved and implemented, is a Go v2 engine plus an Android-only native Kotlin client; upstream references are not part of this tree.
+This repository now contains the upstream Teldrive v2 Go server source (imported from `tgdrive/teldrive` revision `eb84a7763855452da991f77aa50593880b366244`, 2026-12-07) alongside the planned native Android client. The Android application has not yet been created. `cmd/teldrive` is the Go entrypoint; `internal/app` composes services and lifecycle; API definitions originate in `typespec/`; SQL queries live in `db/queries/` and migrations in `db/migrations/`; `ui/` is the existing browser UI. For the Android work, create a separate `android/` native client and do not embed the browser UI in a WebView.
 
-## Safety invariants for any future implementation
+## Hard safety requirements
 
-- **Neon production safety:** never run schema-changing or destructive operations against a user's production database. Android-only metadata belongs in local Room/SQLite and encrypted local storage. Use disposable Neon branches and explicit non-production credentials for integration tests.
-- **No WebView:** do not use `android.webkit.WebView`, including indirect browser-based auth or media surfaces. Native screens and Android platform APIs only.
-- **Android ABI:** release target is `arm64-v8a` only; verify the final APK contents rather than trusting Gradle configuration.
-- **Secrets:** never commit Neon URLs, Telegram API credentials, JWT/encryption secrets, bot tokens, signing keys, or generated native binaries. Use local ignored files or CI secrets.
-- **R8/release:** keep rules must be evidence-based and tested in a minified release build. Do not add broad blanket keep rules as a substitute for verification.
-- **Embedded Go:** only add Android-specific runtime behavior behind an explicit mode; preserve server/CLI defaults and test both paths.
-- **Network boundaries:** local engine listeners default to loopback. Any LAN exposure requires an explicit opt-in and clear user-facing warning.
+- **Neon production safety:** never use production credentials for tests or exploratory work. Android-only profile, queue, and cache metadata belongs in Android-local Room/SQLite and encrypted local storage, not in Neon migrations. No destructive SQL or schema mutation for Android support.
+- **Zero WebView in the Android app:** native Compose screens, native media, and platform APIs only.
+- **Android ABI:** target `arm64-v8a` only, and inspect APK contents after building.
+- **Credentials:** no user Neon URLs, Telegram API ID/hash, JWT/encryption keys, bot tokens, or signing keys in tracked config. Configure runtime credentials through secret storage. The upstream public app credential defaults have been removed from Go config defaults and sample files.
+- **Engine isolation:** Android-specific Go behavior must be explicit and preserve standard CLI/server behavior. Android-mode paths must be rooted in app-provided private directories; loopback is the default listener boundary.
+- **Native security:** R8 release minification must be exercised; keep rules should be narrow and justified. Generated `.so`/APK files and keystores must not be committed.
+- **Database ownership:** inspect all migrations before use. Existing Teldrive application migrations are not a license to mutate a user's production Neon schema.
 
-## Engineering workflow
+## Source of truth and generated artifacts
 
-1. Inspect the current source, build files, tests, licenses, and git status before editing. Do not assume that an upstream project is already vendored here.
-2. Make the smallest test-backed increment. Never target a live Neon database for tests or migrations.
-3. Run the relevant checks and report exact commands/results. Distinguish checks actually run from future CI/device checks.
-4. Review staged files for secrets, generated artifacts, license obligations, and ABI leakage before committing.
+- `typespec/` owns the HTTP contract. Do not hand-edit `openapi/teldrive.openapi.yaml`, `internal/api/gen/`, or `ui/src/api/schema.ts`; use the `just generate-*` recipes.
+- SQL source is in `db/queries/` and `db/migrations/`. Do not hand-edit `internal/db/sqlcgen/`; use `just generate-db`.
+- Go config structs own generated Nix options and configuration reference documentation; use the appropriate generators and inspect the resulting diff.
+- Review generated changes; never accept an unimplemented API handler fallback.
 
-## Build/test commands
+## Verification commands
 
-No Go or Android project currently exists in this checkout, so **none of these project commands are runnable yet**. Once their corresponding projects exist, start with:
+The repository's upstream development shell is declared by `.envrc`/`flake.nix`; inspect it and use it only if the shell tooling is available and approved. Commands defined by the project include:
 
-- Go: `go test ./...`; Android cross-build: `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/teldrive-arm64 ./cmd/teldrive`.
-- Android (from the future `android/` Gradle root): `./gradlew testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`.
-- APK inspection: `unzip -l <apk>` and verify `lib/arm64-v8a/` contains only the intended ARM64 libraries.
+- Go unit tests: `go test ./...` (or `just test-unit`).
+- PostgreSQL-harness integration tests: `just test-integration`.
+- Race tests: `just test-race`.
+- Full Go/UI/docs verification: `just check`.
+- API/DB generation: `just generate-api`, `just generate-db`, `just generate`.
+- Future Android tasks (once `android/` is added): `./gradlew testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease` from `android/`.
 
-Do not present these as passing until the project exists and the commands have actually completed.
+Report exact commands actually run. The current sandbox lacks Go, Java, Gradle, Android SDK, Nix, and direnv, so Go/Android builds cannot be claimed as locally passing unless the toolchain becomes available or CI runs successfully.
+
+## Change workflow
+
+1. Inspect `git status`, source contracts, config, migrations, and tests before editing.
+2. Add or update a focused regression test before risky behavior changes.
+3. Do not connect tests to live Telegram or a production database. Use mocks, local fixtures, and disposable Neon branches.
+4. Keep long-lived secrets outside tracked files and review every staged path.
+5. Run available checks, inspect the complete diff, and state all blockers honestly.
 
 ## Skill router
 
-Read the skills relevant to a change before implementation:
-
-- Architecture and coroutine boundaries: `.agents/skills/android-clean-architecture/SKILL.md`
-- Compose/UI: `.agents/skills/compose-material3-ui/SKILL.md`
+- Android architecture/coroutines: `.agents/skills/android-clean-architecture/SKILL.md`
+- Compose/M3 UI: `.agents/skills/compose-material3-ui/SKILL.md`
 - Android tests: `.agents/skills/android-testing-robolectric/SKILL.md`
 - TDD/debugging: `.agents/skills/tdd-and-systematic-debugging/SKILL.md`
-- Security, native code, and R8: `.agents/skills/android-native-security-r8/SKILL.md`
-- Go Android runtime: `.agents/skills/go-android-embedded-engine/SKILL.md`
-- Upstream source/license record: `.agents/skills/SOURCES.md` and `THIRD_PARTY_NOTICES.md`.
+- Security/R8/native code: `.agents/skills/android-native-security-r8/SKILL.md`
+- Go Android embedding: `.agents/skills/go-android-embedded-engine/SKILL.md`
+- Provenance notes: `.agents/skills/SOURCES.md` and `THIRD_PARTY_NOTICES.md`.
