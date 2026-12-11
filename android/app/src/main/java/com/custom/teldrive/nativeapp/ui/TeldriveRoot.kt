@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -38,6 +39,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.custom.teldrive.nativeapp.data.WorkspaceRepository
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,9 +62,11 @@ private enum class AppTab(val title: String, val icon: ImageVector) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TeldriveRoot() {
+fun TeldriveRoot(repository: WorkspaceRepository? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.Home) }
     var showWorkspaces by remember { mutableStateOf(false) }
+    var showWorkspaceSetup by remember { mutableStateOf(false) }
+    val workspaces = repository?.workspaces?.collectAsStateWithLifecycle(initialValue = emptyList())?.value.orEmpty()
 
     Scaffold(
         topBar = {
@@ -112,20 +117,51 @@ fun TeldriveRoot() {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text("Workspaces", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("Profiles are stored locally on this device. Connect a server to get started.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Cloud, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                            Text("No workspace connected", fontWeight = FontWeight.Medium)
-                            Text("No credentials have been saved", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Profile credentials stay on this device and are encrypted with Android Keystore.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (workspaces.isEmpty()) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Cloud, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text("No workspace connected", fontWeight = FontWeight.Medium)
+                                Text("Add a Neon-backed profile to begin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                } else {
+                    workspaces.forEachIndexed { index, profile ->
+                        if (index > 0) HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Text(profile.displayLabel, fontWeight = FontWeight.Medium)
+                                Text(profile.authState.replace('_', ' '), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-                Button(onClick = { showWorkspaces = false }, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        showWorkspaces = false
+                        showWorkspaceSetup = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text("Add workspace")
                 }
             }
+        }
+    }
+    if (showWorkspaceSetup) {
+        ModalBottomSheet(onDismissRequest = { showWorkspaceSetup = false }) {
+            WorkspaceSetupSheet(
+                repository = repository,
+                onSaved = {
+                    showWorkspaceSetup = false
+                    showWorkspaces = true
+                },
+                onCancel = { showWorkspaceSetup = false },
+            )
         }
     }
 }

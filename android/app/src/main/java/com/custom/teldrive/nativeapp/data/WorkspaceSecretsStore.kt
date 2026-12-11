@@ -62,7 +62,9 @@ class WorkspaceSecretsStore(context: Context) {
                     .put("apiId", secret.apiId)
                     .put("apiHash", secret.apiHash)
                     .put("jwtSecret", secret.jwtSecret)
-                    .put("encryptionKey", secret.encryptionKey),
+                    .put("encryptionKey", secret.encryptionKey)
+                    .put("accessToken", secret.accessToken)
+                    .put("refreshToken", secret.refreshToken),
             )
         }
         val plain = root.toString().toByteArray(Charsets.UTF_8)
@@ -96,6 +98,8 @@ class WorkspaceSecretsStore(context: Context) {
                 apiHash = value.getString("apiHash"),
                 jwtSecret = value.optString("jwtSecret"),
                 encryptionKey = value.optString("encryptionKey"),
+                accessToken = value.optString("accessToken"),
+                refreshToken = value.optString("refreshToken"),
             )
         }
         return profiles

@@ -3,11 +3,17 @@ package com.custom.teldrive.nativeapp
 import android.app.Application
 import androidx.room.Room
 import com.custom.teldrive.nativeapp.data.WorkspaceDatabase
+import com.custom.teldrive.nativeapp.data.WorkspaceRepository
+import com.custom.teldrive.nativeapp.data.WorkspaceSecretsStore
 
 class TeldriveApplication : Application() {
     val database: WorkspaceDatabase by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         Room.databaseBuilder(this, WorkspaceDatabase::class.java, "workspace-local.db")
             .fallbackToDestructiveMigration(false)
             .build()
+    }
+
+    val workspaceRepository: WorkspaceRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        WorkspaceRepository(database.workspaceProfiles(), WorkspaceSecretsStore(this))
     }
 }

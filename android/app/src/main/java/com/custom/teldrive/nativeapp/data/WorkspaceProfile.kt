@@ -9,6 +9,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import java.security.SecureRandom
+import java.util.Base64
 import kotlinx.coroutines.flow.Flow
 
 @Keep
@@ -55,4 +57,15 @@ data class WorkspaceSecrets(
     val apiHash: String,
     val jwtSecret: String = "",
     val encryptionKey: String = "",
+    val accessToken: String = "",
+    val refreshToken: String = "",
 )
+
+fun WorkspaceSecrets.withGeneratedRuntimeKeys(random: SecureRandom = SecureRandom()): WorkspaceSecrets = copy(
+    jwtSecret = jwtSecret.ifBlank { randomKey(random) },
+    encryptionKey = encryptionKey.ifBlank { randomKey(random) },
+)
+
+private fun randomKey(random: SecureRandom): String = ByteArray(32)
+    .also(random::nextBytes)
+    .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }

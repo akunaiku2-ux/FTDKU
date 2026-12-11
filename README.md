@@ -6,7 +6,7 @@ This repository contains the Teldrive v2 Go server and its existing browser UI. 
 
 - Go server source imported from `tgdrive/teldrive` revision `eb84a7763855452da991f77aa50593880b366244` (2026-12-07; v2.0.17 line).
 - Go configuration defaults and checked-in samples no longer embed Telegram application ID/hash values; remote Telegram mode requires private runtime configuration.
-- `android/` now has a native Compose shell with the five primary tabs, local Room profile metadata, and Android-Keystore-backed encrypted DataStore secrets. API/auth flows, embedded engine, Aria2, Media3 player, and production-ready transfer/gallery screens are still pending.
+- `android/` now has a native Compose shell with five tabs, Room workspace metadata, Keystore-backed encrypted DataStore secrets, TOML import/generation, Telegram phone/code/2FA/QR API client primitives, and a bounded bencode metadata parser. Engine lifecycle, fully connected file/gallery/transfers screens, Aria2 runtime, Media3 player, and safe workspace switching remain pending.
 - The arm64 Android workflow is configured to run Go checks plus Android unit/lint/debug/R8 release builds and upload APK artifacts; it has not yet completed successfully.
 - See [AGENTS.md](AGENTS.md) for safety constraints, build commands, and repository architecture. Agent skills live under `.agents/skills/`.
 

@@ -43,7 +43,17 @@ jobs:
           '
 
       - name: Run Go unit tests
-        run: go test ./...
+        shell: bash
+        run: |
+          set +e
+          go test ./... > "$RUNNER_TEMP/go-test.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/go-test.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            detail="$(tail -n 80 "$RUNNER_TEMP/go-test.log" | tr '\n' '|')"
+            echo "::error title=Go unit test output::$detail"
+            exit "$status"
+          fi
 
       - name: Verify Go ARM64 cross-build (Linux executable, not Android shared object)
         env:

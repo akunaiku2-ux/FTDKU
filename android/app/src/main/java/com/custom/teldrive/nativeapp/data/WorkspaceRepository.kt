@@ -17,9 +17,23 @@ class WorkspaceRepository(
             displayLabel = label.trim(),
             authState = WorkspaceProfile.DRAFT_CONFIG,
         )
+        val securedValues = values.withGeneratedRuntimeKeys()
         profiles.upsert(profile)
-        secrets.save(profile.profileId, values)
+        secrets.save(profile.profileId, securedValues)
         return profile
+    }
+
+    suspend fun readSecrets(profileId: String): WorkspaceSecrets? = secrets.get(profileId)
+
+    suspend fun saveAuthTokens(profileId: String, accessToken: String, refreshToken: String) {
+        require(accessToken.isNotBlank() && refreshToken.isNotBlank()) { "Both authentication tokens are required" }
+        val current = requireNotNull(secrets.get(profileId)) { "Workspace credentials are missing" }
+        secrets.save(profileId, current.copy(accessToken = accessToken, refreshToken = refreshToken))
+    }
+
+    suspend fun completeTelegramAuth(profileId: String, tokens: TelegramAuthTokens, telegramUserLabel: String?) {
+        saveAuthTokens(profileId, tokens.accessToken, tokens.refreshToken)
+        markReady(profileId, telegramUserLabel)
     }
 
     suspend fun markTelegramAuthPending(profileId: String) {
